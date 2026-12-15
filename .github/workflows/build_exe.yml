@@ -1,0 +1,41 @@
+name: Build EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Скачать файлы проекта
+        uses: actions/checkout@v4
+
+      - name: Установить Python (только на сервере)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Установить сборщик
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+
+      - name: Список файлов в репозитории
+        shell: pwsh
+        run: Get-ChildItem -Force | Format-Table Name, Length
+
+      - name: Собрать EXE
+        shell: pwsh
+        run: |
+          $py = Get-ChildItem -Filter *.py | Select-Object -First 1
+          if (-not $py) { throw "Python-файл не найден в репозитории!" }
+          Write-Host "Собираю файл: $($py.Name)"
+          python -m PyInstaller --onefile --noconsole --name DestructStop "$($py.FullName)"
+
+      - name: Выложить готовый EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DestructStop_exe
+          path: dist/*.exe
